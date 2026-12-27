@@ -595,12 +595,12 @@ export function createHostDshApi(ctx: HostBridgeContext): SettingsApiProxy & Dsh
         return {
           current,
           routable,
-          groups: catalog.groups.map(group => ({
+          groups: catalog.groups.map((group: any) => ({
             id: group.id,
             name: group.name,
             models: group.models,
           })),
-          failures: catalog.failures.map(failure => ({ provider: failure.id, message: failure.message })),
+          failures: catalog.failures.map((failure: any) => ({ provider: failure.id, message: failure.message })),
         }
       }),
       selectModel: async (request: RpcCall) => rpc(() => ctx.sessionController.selectModel(request.payload)),
@@ -759,12 +759,12 @@ export function createHostDshApi(ctx: HostBridgeContext): SettingsApiProxy & Dsh
           catalog = { default: { provider: 'unknown', model: 'unknown' }, routableProviders: [], groups: [], failures: [] }
         }
         return {
-          groups: catalog.groups.map(group => ({
+          groups: catalog.groups.map((group: any) => ({
             id: group.id,
             name: group.name,
             models: group.models,
           })),
-          failures: catalog.failures.map(failure => ({ provider: failure.id, message: failure.message })),
+          failures: catalog.failures.map((failure: any) => ({ provider: failure.id, message: failure.message })),
         }
       }),
       discoverModels: async (request: RpcCall) => rpc(async () => ({
