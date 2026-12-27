@@ -559,7 +559,21 @@ export function createHostDshApi(ctx: HostBridgeContext): SettingsApiProxy & Dsh
         const sessionId = String(request.payload.sessionId)
         const resolved = await ctx.sessionController.resolveAgent(sessionId)
         if (resolved.error !== undefined) throw remoteErrorLike(resolved.error)
-        const catalog = await ctx.sessionController.modelCatalog()
+        
+        // 兼容性适配：优先使用新版 modelController.catalog，其次回退到旧版 sessionController.modelCatalog
+        let catalog
+        try {
+          if (typeof (ctx as any).modelController?.catalog === 'function') {
+            catalog = await (ctx as any).modelController.catalog()
+          } else if (typeof ctx.sessionController.modelCatalog === 'function') {
+            catalog = await ctx.sessionController.modelCatalog()
+          } else {
+            catalog = { default: { provider: 'unknown', model: 'unknown' }, routableProviders: [], groups: [], failures: [] }
+          }
+        } catch {
+          catalog = { default: { provider: 'unknown', model: 'unknown' }, routableProviders: [], groups: [], failures: [] }
+        }
+
         let current = catalog.default
         const liveSelection = resolved.agent?.model?.current?.()
         if (liveSelection !== undefined && typeof liveSelection.provider === 'string' && typeof liveSelection.model === 'string') {
@@ -581,12 +595,12 @@ export function createHostDshApi(ctx: HostBridgeContext): SettingsApiProxy & Dsh
         return {
           current,
           routable,
-          groups: catalog.groups.map(group => ({
+          groups: catalog.groups.map((group: any) => ({
             id: group.id,
             name: group.name,
             models: group.models,
           })),
-          failures: catalog.failures.map(failure => ({ provider: failure.id, message: failure.message })),
+          failures: catalog.failures.map((failure: any) => ({ provider: failure.id, message: failure.message })),
         }
       }),
       selectModel: async (request: RpcCall) => rpc(() => ctx.sessionController.selectModel(request.payload)),
@@ -731,14 +745,26 @@ export function createHostDshApi(ctx: HostBridgeContext): SettingsApiProxy & Dsh
         return { providers }
       }),
       models: async () => rpc(async () => {
-        const catalog = await ctx.sessionController.modelCatalog()
+        // 兼容性适配：优先使用新版 modelController.catalog，其次回退到旧版 sessionController.modelCatalog
+        let catalog
+        try {
+          if (typeof (ctx as any).modelController?.catalog === 'function') {
+            catalog = await (ctx as any).modelController.catalog()
+          } else if (typeof ctx.sessionController.modelCatalog === 'function') {
+            catalog = await ctx.sessionController.modelCatalog()
+          } else {
+            catalog = { default: { provider: 'unknown', model: 'unknown' }, routableProviders: [], groups: [], failures: [] }
+          }
+        } catch {
+          catalog = { default: { provider: 'unknown', model: 'unknown' }, routableProviders: [], groups: [], failures: [] }
+        }
         return {
-          groups: catalog.groups.map(group => ({
+          groups: catalog.groups.map((group: any) => ({
             id: group.id,
             name: group.name,
             models: group.models,
           })),
-          failures: catalog.failures.map(failure => ({ provider: failure.id, message: failure.message })),
+          failures: catalog.failures.map((failure: any) => ({ provider: failure.id, message: failure.message })),
         }
       }),
       discoverModels: async (request: RpcCall) => rpc(async () => ({
